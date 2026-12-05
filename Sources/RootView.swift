@@ -415,6 +415,8 @@ struct ServiceDashboardView: View {
     let service: PaymentService
     @State private var showTransfer = false
     @State private var showReceive = false
+    @State private var showFeatureNotice = false
+    @State private var featureMessage = ""
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
@@ -482,6 +484,11 @@ struct ServiceDashboardView: View {
             }.padding(16)
         }
         .background(Color(.systemGroupedBackground))
+        .alert("功能说明", isPresented: $showFeatureNotice) {
+            Button("知道了", role: .cancel) {}
+        } message: {
+            Text(featureMessage)
+        }
         .navigationTitle(service.rawValue).navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showTransfer) { DemoMoneySheet(service: service, isReceive: false) }
         .sheet(isPresented: $showReceive) { DemoMoneySheet(service: service, isReceive: true) }
@@ -498,12 +505,21 @@ struct ServiceDashboardView: View {
         }.tint(color)
     }
     private func serviceFeature(_ title: String, _ icon: String) -> some View {
-        HStack {
-            Image(systemName: icon).foregroundStyle(service.tint)
-            Text(title).font(.system(size: 13, weight: .medium))
-            Spacer()
-            Image(systemName: "chevron.right").font(.caption2).foregroundStyle(.tertiary)
-        }.padding(13).background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 11))
+        Button {
+            featureMessage = "\(service.rawValue) · \(title)\n\n这是离线模拟功能入口。当前版本不会读取真实账户、连接银行服务器或执行金融操作。后续版本将在此处扩展本地演示内容。"
+            showFeatureNotice = true
+        } label: {
+            HStack {
+                Image(systemName: icon).foregroundStyle(service.tint)
+                Text(title).font(.system(size: 13, weight: .medium))
+                Spacer()
+                Image(systemName: "chevron.right").font(.caption2).foregroundStyle(.tertiary)
+            }
+            .padding(13)
+            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 11))
+            .contentShape(RoundedRectangle(cornerRadius: 11))
+        }
+        .buttonStyle(.plain)
     }
 }
 
