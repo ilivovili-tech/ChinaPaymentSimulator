@@ -148,34 +148,85 @@ struct WalletView: View {
 
 struct ActivityView: View {
     @EnvironmentObject private var store: SimulatorStore
+    @State private var searchText = ""
+    @State private var filter: ActivityFilter = .all
+
+    private var filteredTransactions: [DemoTransaction] {
+        store.transactions.filter { item in
+            let matchesType = filter == .all
+                || (filter == .income && item.isIncome)
+                || (filter == .expense && !item.isIncome)
+            let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+            let matchesSearch = query.isEmpty
+                || item.title.localizedCaseInsensitiveContains(query)
+                || item.service.localizedCaseInsensitiveContains(query)
+            return matchesType && matchesSearch
+        }
+    }
+
     var body: some View {
         NavigationStack {
             List {
-                DemoNotice().listRowBackground(Color.clear)
-                if store.transactions.isEmpty {
+                Section {
+                    DemoNotice().listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
+                    Picker("交易类型", selection: $filter) {
+                        ForEach(ActivityFilter.allCases) { option in
+                            Text(option.title).tag(option)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                }
+
+                if filteredTransactions.isEmpty {
                     VStack(spacing: 10) {
-                        Image(systemName: "tray").font(.system(size: 30)).foregroundStyle(.secondary)
-                        Text("暂无模拟交易").font(.headline)
-                        Text("进入任一平台，尝试模拟转账或收款").font(.caption).foregroundStyle(.secondary)
-                    }.frame(maxWidth: .infinity).padding(.vertical, 35).listRowSeparator(.hidden)
+                        Image(systemName: searchText.isEmpty ? "tray" : "magnifyingglass")
+                            .font(.system(size: 30)).foregroundStyle(.secondary)
+                        Text(searchText.isEmpty ? "暂无符合条件的模拟交易" : "没有找到相关记录")
+                            .font(.headline)
+                        Text("交易仅保存在本机，可在各平台页面创建模拟记录")
+                            .font(.caption).foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                    }
+                    .frame(maxWidth: .infinity).padding(.vertical, 35)
+                    .listRowSeparator(.hidden)
                 } else {
-                    ForEach(store.transactions) { item in
-                        HStack(spacing: 12) {
-                            Image(systemName: item.isIncome ? "arrow.down.left.circle.fill" : "arrow.up.right.circle.fill")
-                                .font(.title2).foregroundStyle(item.isIncome ? .green : .blue)
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(item.title).font(.system(size: 14, weight: .medium))
-                                Text("\(item.service) · \(item.date.formatted(date: .numeric, time: .shortened))")
-                                    .font(.caption2).foregroundStyle(.secondary)
-                                Text("模拟记录").font(.system(size: 10, weight: .medium)).foregroundStyle(.orange)
+                    Section("\(filteredTransactions.count) 条模拟记录") {
+                        ForEach(filteredTransactions) { item in
+                            HStack(spacing: 12) {
+                                Image(systemName: item.isIncome ? "arrow.down.left.circle.fill" : "arrow.up.right.circle.fill")
+                                    .font(.title2)
+                                    .foregroundStyle(item.isIncome ? .green : .blue)
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(item.title).font(.system(size: 14, weight: .medium))
+                                    Text("\(item.service) · \(item.date.formatted(date: .numeric, time: .shortened))")
+                                        .font(.caption2).foregroundStyle(.secondary)
+                                    Text("本地模拟记录").font(.system(size: 10, weight: .medium)).foregroundStyle(.orange)
+                                }
+                                Spacer()
+                                Text("\(item.isIncome ? "+" : "−")¥\(item.amount, specifier: "%.2f")")
+                                    .font(.system(size: 14, weight: .semibold, design: .rounded))
+                                    .foregroundStyle(item.isIncome ? .green : .primary)
                             }
-                            Spacer()
-                            Text("\(item.isIncome ? "+" : "−")¥\(item.amount, specifier: "%.2f")")
-                                .font(.system(size: 14, weight: .semibold, design: .rounded))
-                        }.padding(.vertical, 4)
+                            .padding(.vertical, 4)
+                        }
                     }
                 }
-            }.navigationTitle("交易记录")
+            }
+            .navigationTitle("交易记录")
+            .searchable(text: $searchText, prompt: "搜索平台或交易对象")
+        }
+    }
+}
+
+enum ActivityFilter: String, CaseIterable, Identifiable {
+    case all, income, expense
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .all: return "全部"
+        case .income: return "收入"
+        case .expense: return "支出"
         }
     }
 }
