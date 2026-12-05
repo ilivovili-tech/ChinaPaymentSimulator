@@ -509,18 +509,18 @@ struct WeChatServiceView: View {
         VStack(spacing: 0) {
             HStack {
                 Button { dismiss() } label: {
-                    Image(systemName: "chevron.left").font(.system(size: 22)).foregroundStyle(.primary)
+                    Image(systemName: "chevron.left").font(.system(size: 22)).foregroundStyle(Color.black)
                         .frame(width: 42, height: 44, alignment: .leading)
                 }
                 Spacer()
-                Text("服务").font(.system(size: 18, weight: .semibold))
+                Text("服务").font(.system(size: 18, weight: .semibold)).foregroundStyle(Color.black)
                 Spacer()
                 Button { openFeature("更多") } label: {
-                    Image(systemName: "ellipsis").font(.system(size: 22, weight: .medium)).foregroundStyle(.primary)
+                    Image(systemName: "ellipsis").font(.system(size: 22, weight: .medium)).foregroundStyle(Color.black)
                         .frame(width: 42, height: 44, alignment: .trailing)
                 }
             }
-            .padding(.horizontal, 8).frame(height: 52)
+            .padding(.horizontal, 8).frame(height: 48)
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 8) {
                     HStack(spacing: 0) {
