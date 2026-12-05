@@ -58,19 +58,18 @@ struct DemoTransaction: Identifiable, Codable {
 
 @MainActor
 final class SimulatorStore: ObservableObject {
-    @Published var balances: [String: Double] = [:]
-    @Published var transactions: [DemoTransaction] = []
+    @Published private(set) var balances: [String: Double] = [:]
+    @Published private(set) var transactions: [DemoTransaction] = []
 
     private let storageKey = "ChinaPaymentSimulator.LocalDemoData.v1"
+    private let transactionLimit = 500
 
     init() {
         load()
-        if balances.isEmpty {
-            for service in PaymentService.allCases {
-                balances[service.rawValue] = service.startingBalance
-            }
-            save()
+        for service in PaymentService.allCases where balances[service.rawValue] == nil {
+            balances[service.rawValue] = service.startingBalance
         }
+        save()
     }
 
     func balance(for service: PaymentService) -> Double {
@@ -78,49 +77,66 @@ final class SimulatorStore: ObservableObject {
     }
 
     func transfer(from service: PaymentService, to recipient: String, amount: Double) -> String? {
-        guard amount > 0 else { return "请输入大于 0 的金额" }
-        guard amount <= balance(for: service) else { return "模拟余额不足" }
-        balances[service.rawValue, default: 0] -= amount
-        transactions.insert(
-            DemoTransaction(service: service.rawValue, title: "转账给\(recipient)", amount: amount, isIncome: false),
-            at: 0
+        let name = recipient.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return "请填写演示对象名称" }
+        guard amount.isFinite, amount > 0 else { return "请输入有效金额" }
+        let value = (amount * 100).rounded() / 100
+        guard value > 0 else { return "金额至少为 0.01 元" }
+        guard value <= balance(for: service) else { return "模拟余额不足" }
+
+        balances[service.rawValue, default: 0] -= value
+        appendTransaction(
+            DemoTransaction(service: service.rawValue, title: "转账给\(name)", amount: value, isIncome: false)
         )
         save()
         return nil
     }
 
     func receive(to service: PaymentService, from sender: String, amount: Double) -> String? {
-        guard amount > 0 else { return "请输入大于 0 的金额" }
-        balances[service.rawValue, default: 0] += amount
-        transactions.insert(
-            DemoTransaction(service: service.rawValue, title: "收到\(sender)的模拟款项", amount: amount, isIncome: true),
-            at: 0
+        let name = sender.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return "请填写演示对象名称" }
+        guard amount.isFinite, amount > 0 else { return "请输入有效金额" }
+        let value = (amount * 100).rounded() / 100
+        guard value > 0 else { return "金额至少为 0.01 元" }
+
+        let newBalance = balance(for: service) + value
+        guard newBalance.isFinite else { return "金额超出模拟器可处理范围" }
+        balances[service.rawValue] = newBalance
+        appendTransaction(
+            DemoTransaction(service: service.rawValue, title: "收到\(name)的模拟款项", amount: value, isIncome: true)
         )
         save()
         return nil
     }
 
     func reset() {
-        balances.removeAll()
-        transactions.removeAll()
-        for service in PaymentService.allCases {
-            balances[service.rawValue] = service.startingBalance
-        }
+        balances = Dictionary(uniqueKeysWithValues: PaymentService.allCases.map {
+            ($0.rawValue, $0.startingBalance)
+        })
+        transactions = []
         save()
+    }
+
+    private func appendTransaction(_ transaction: DemoTransaction) {
+        transactions.insert(transaction, at: 0)
+        if transactions.count > transactionLimit {
+            transactions = Array(transactions.prefix(transactionLimit))
+        }
     }
 
     private func save() {
         let payload = StorePayload(balances: balances, transactions: transactions)
-        if let data = try? JSONEncoder().encode(payload) {
-            UserDefaults.standard.set(data, forKey: storageKey)
-        }
+        guard let data = try? JSONEncoder().encode(payload) else { return }
+        UserDefaults.standard.set(data, forKey: storageKey)
     }
 
     private func load() {
         guard let data = UserDefaults.standard.data(forKey: storageKey),
               let payload = try? JSONDecoder().decode(StorePayload.self, from: data) else { return }
-        balances = payload.balances
-        transactions = payload.transactions
+        balances = payload.balances.filter { $0.value.isFinite && $0.value >= 0 }
+        transactions = Array(payload.transactions.filter {
+            $0.amount.isFinite && $0.amount > 0
+        }.prefix(transactionLimit))
     }
 }
 
