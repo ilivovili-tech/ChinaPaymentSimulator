@@ -150,6 +150,7 @@ struct ActivityView: View {
     @EnvironmentObject private var store: SimulatorStore
     @State private var searchText = ""
     @State private var filter: ActivityFilter = .all
+    @State private var selectedTransaction: DemoTransaction?
 
     private var filteredTransactions: [DemoTransaction] {
         store.transactions.filter { item in
@@ -209,12 +210,17 @@ struct ActivityView: View {
                                     .foregroundStyle(item.isIncome ? .green : .primary)
                             }
                             .padding(.vertical, 4)
+                            .contentShape(Rectangle())
+                            .onTapGesture { selectedTransaction = item }
                         }
                     }
                 }
             }
             .navigationTitle("交易记录")
             .searchable(text: $searchText, prompt: "搜索平台或交易对象")
+            .sheet(item: $selectedTransaction) { item in
+                TransactionDetailSheet(transaction: item)
+            }
         }
     }
 }
@@ -440,5 +446,52 @@ struct DemoMoneySheet: View {
             ? store.receive(to: service, from: person, amount: value)
             : store.transfer(from: service, to: person, amount: value)
         if let error { message = error } else { message = nil; showSuccess = true }
+    }
+}
+
+
+struct TransactionDetailSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let transaction: DemoTransaction
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    VStack(spacing: 8) {
+                        Image(systemName: transaction.isIncome ? "arrow.down.left.circle.fill" : "arrow.up.right.circle.fill")
+                            .font(.system(size: 42))
+                            .foregroundStyle(transaction.isIncome ? .green : .blue)
+                        Text("\(transaction.isIncome ? "+" : "−")¥\(transaction.amount, specifier: "%.2f")")
+                            .font(.system(size: 32, weight: .bold, design: .rounded))
+                        Text("本地模拟交易 · 非真实资金流水")
+                            .font(.caption)
+                            .foregroundStyle(.orange)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 18)
+                    .listRowBackground(Color.clear)
+                }
+                Section("记录信息") {
+                    LabeledContent("交易类型", value: transaction.isIncome ? "模拟收入" : "模拟支出")
+                    LabeledContent("所属平台", value: transaction.service)
+                    LabeledContent("交易对象", value: transaction.title)
+                    LabeledContent("记录时间", value: transaction.date.formatted(date: .complete, time: .shortened))
+                    LabeledContent("记录编号", value: String(transaction.id.uuidString.prefix(8)))
+                }
+                Section {
+                    Text("此详情仅用于应用界面和交互测试。记录由本应用在本机生成，不代表银行、支付机构或商户的真实交易凭证。")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .navigationTitle("模拟交易详情")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button("完成") { dismiss() }
+                }
+            }
+        }
     }
 }
