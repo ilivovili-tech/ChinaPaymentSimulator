@@ -411,6 +411,92 @@ struct ProfileView: View {
 }
 
 
+
+struct ServiceGlyph: View {
+    let name: String
+    let color: Color
+
+    var body: some View {
+        Canvas { context, size in
+            var ctx = context
+            ctx.scaleBy(x: size.width / 100, y: size.height / 100)
+            let stroke = StrokeStyle(lineWidth: 7, lineCap: .round, lineJoin: .round)
+            func line(_ points: [CGPoint], close: Bool = false) -> Path {
+                var p = Path()
+                guard let first = points.first else { return p }
+                p.move(to: first)
+                for point in points.dropFirst() { p.addLine(to: point) }
+                if close { p.closeSubpath() }
+                return p
+            }
+            func draw(_ path: Path, width: CGFloat = 7) {
+                ctx.stroke(path, with: .color(color), style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
+            }
+            func fill(_ path: Path) { ctx.fill(path, with: .color(color)) }
+            switch name {
+            case "viewfinder":
+                draw(line([CGPoint(x:12,y:34),CGPoint(x:12,y:12),CGPoint(x:34,y:12)]))
+                draw(line([CGPoint(x:66,y:12),CGPoint(x:88,y:12),CGPoint(x:88,y:34)]))
+                draw(line([CGPoint(x:12,y:66),CGPoint(x:12,y:88),CGPoint(x:34,y:88)]))
+                draw(line([CGPoint(x:66,y:88),CGPoint(x:88,y:88),CGPoint(x:88,y:66)]))
+                draw(line([CGPoint(x:30,y:53),CGPoint(x:45,y:67),CGPoint(x:72,y:38)]), width: 8)
+            case "wallet.pass":
+                var p=Path(); p.addRoundedRect(in:CGRect(x:10,y:18,width:80,height:64),cornerSize:CGSize(width:3,height:3)); draw(p)
+                var flap=Path(); flap.move(to:CGPoint(x:60,y:39)); flap.addLine(to:CGPoint(x:90,y:39)); flap.addLine(to:CGPoint(x:90,y:66)); flap.addLine(to:CGPoint(x:60,y:66)); flap.addCurve(to:CGPoint(x:60,y:39),control1:CGPoint(x:45,y:66),control2:CGPoint(x:45,y:39)); draw(flap)
+                var dot=Path(); dot.addEllipse(in:CGRect(x:64,y:49,width:7,height:7)); fill(dot)
+            case "creditcard":
+                var p=Path(); p.addRoundedRect(in:CGRect(x:12,y:24,width:76,height:52),cornerSize:CGSize(width:2,height:2)); draw(p)
+                draw(line([CGPoint(x:17,y:39),CGPoint(x:83,y:39)]),width:9)
+                draw(line([CGPoint(x:70,y:70),CGPoint(x:88,y:84)]),width:5)
+            case "flame.fill":
+                var p=Path(); p.move(to:CGPoint(x:53,y:8)); p.addCurve(to:CGPoint(x:79,y:80),control1:CGPoint(x:94,y:28),control2:CGPoint(x:94,y:65)); p.addCurve(to:CGPoint(x:22,y:80),control1:CGPoint(x:53,y:99),control2:CGPoint(x:7,y:96)); p.addCurve(to:CGPoint(x:53,y:8),control1:CGPoint(x:10,y:44),control2:CGPoint(x:48,y:38)); fill(p)
+                var inner=Path(); inner.addEllipse(in:CGRect(x:39,y:57,width:24,height:28)); ctx.fill(inner,with:.color(.white))
+            case "iphone":
+                var p=Path(); p.addRoundedRect(in:CGRect(x:29,y:7,width:42,height:86),cornerSize:CGSize(width:5,height:5)); draw(p)
+                draw(line([CGPoint(x:43,y:16),CGPoint(x:57,y:16)]),width:4)
+                draw(line([CGPoint(x:50,y:35),CGPoint(x:50,y:66)]),width:5)
+                draw(line([CGPoint(x:39,y:49),CGPoint(x:61,y:49)]),width:5)
+                draw(line([CGPoint(x:50,y:35),CGPoint(x:43,y:43),CGPoint(x:57,y:43),CGPoint(x:50,y:35)]),width:3)
+            case "checkmark.seal":
+                var p=Path(); p.addEllipse(in:CGRect(x:16,y:16,width:68,height:68)); draw(p)
+                draw(line([CGPoint(x:35,y:53),CGPoint(x:46,y:65),CGPoint(x:69,y:39)]),width:8)
+            case "headphones":
+                var p=Path(); p.addArc(center:CGPoint(x:50,y:48),radius:34,startAngle:.degrees(180),endAngle:.degrees(0),clockwise:false); draw(p)
+                var l=Path(); l.addRoundedRect(in:CGRect(x:12,y:47,width:17,height:31),cornerSize:CGSize(width:8,height:8)); draw(l)
+                var r=Path(); r.addRoundedRect(in:CGRect(x:71,y:47,width:17,height:31),cornerSize:CGSize(width:8,height:8)); draw(r)
+            case "building.2":
+                draw(line([CGPoint(x:8,y:86),CGPoint(x:92,y:86)]),width:5)
+                var a=Path(); a.addRoundedRect(in:CGRect(x:16,y:33,width:29,height:53),cornerSize:CGSize(width:2,height:2)); draw(a)
+                var b=Path(); b.addRoundedRect(in:CGRect(x:51,y:14,width:31,height:72),cornerSize:CGSize(width:2,height:2)); draw(b)
+                for x in [25.0,36.0,61.0,73.0] { for y in [27.0,43.0,59.0] { var w=Path(); w.addRect(CGRect(x:x,y:y,width:4,height:5)); fill(w) } }
+            case "flower":
+                for i in 0..<8 { var p=Path(); p.addEllipse(in:CGRect(x:41,y:4,width:18,height:28)); ctx.translateBy(x:50,y:50); ctx.rotate(by:.degrees(Double(i)*45)); ctx.translateBy(x:-50,y:-50); fill(p); ctx.translateBy(x:50,y:50); ctx.rotate(by:.degrees(-Double(i)*45)); ctx.translateBy(x:-50,y:-50) }
+                var center=Path(); center.addEllipse(in:CGRect(x:39,y:39,width:22,height:22)); fill(center)
+            case "paperplane.circle":
+                var ring=Path(); ring.addEllipse(in:CGRect(x:8,y:8,width:84,height:84)); draw(ring)
+                draw(line([CGPoint(x:20,y:45),CGPoint(x:83,y:17),CGPoint(x:61,y:84),CGPoint(x:47,y:57),CGPoint(x:20,y:45)]),width:6)
+                draw(line([CGPoint(x:47,y:57),CGPoint(x:83,y:17)]),width:5)
+            case "tram.fill":
+                draw(line([CGPoint(x:20,y:64),CGPoint(x:80,y:64)]),width:8)
+                draw(line([CGPoint(x:25,y:49),CGPoint(x:75,y:49),CGPoint(x:84,y:59)]),width:8)
+                draw(line([CGPoint(x:39,y:47),CGPoint(x:49,y:30),CGPoint(x:61,y:32)]),width:8)
+                draw(line([CGPoint(x:30,y:77),CGPoint(x:70,y:77)]),width:5)
+            case "shield.lefthalf.filled":
+                var p=Path(); p.move(to:CGPoint(x:50,y:10)); p.addLine(to:CGPoint(x:87,y:23)); p.addLine(to:CGPoint(x:82,y:62)); p.addQuadCurve(to:CGPoint(x:50,y:91),control:CGPoint(x:70,y:83)); p.addQuadCurve(to:CGPoint(x:18,y:62),control:CGPoint(x:30,y:83)); p.addLine(to:CGPoint(x:13,y:23)); p.closeSubpath(); fill(p)
+                var cut=Path(); cut.move(to:CGPoint(x:50,y:18)); cut.addLine(to:CGPoint(x:50,y:83)); cut.addLine(to:CGPoint(x:24,y:61)); cut.addLine(to:CGPoint(x:20,y:29)); cut.closeSubpath(); ctx.fill(cut,with:.color(.white))
+            case "bed.double.fill":
+                draw(line([CGPoint(x:12,y:82),CGPoint(x:12,y:38),CGPoint(x:88,y:38),CGPoint(x:88,y:82)]),width:7)
+                draw(line([CGPoint(x:12,y:61),CGPoint(x:88,y:61)]),width:7)
+                var a=Path(); a.addRoundedRect(in:CGRect(x:20,y:23,width:26,height:20),cornerSize:CGSize(width:8,height:8)); fill(a)
+                var b=Path(); b.addRoundedRect(in:CGRect(x:54,y:23,width:26,height:20),cornerSize:CGSize(width:8,height:8)); fill(b)
+            default:
+                var p=Path(); p.addEllipse(in:CGRect(x:12,y:12,width:76,height:76)); draw(p, width:6)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
 struct WeChatServiceView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var selectedFeature = ""
@@ -477,7 +563,7 @@ struct WeChatServiceView: View {
     private func topAction(_ title: String, icon: String, subtitle: String? = nil) -> some View {
         Button { openFeature(title) } label: {
             VStack(spacing: 13) {
-                Image(systemName: icon).font(.system(size: 34, weight: .regular)).frame(height: 42)
+                ServiceGlyph(name: icon, color: .white).frame(width: 42, height: 42)
                 Text(title).font(.system(size: 16, weight: .medium))
                 if let subtitle { Text(subtitle).font(.system(size: 12)).foregroundStyle(.white.opacity(0.55)) }
             }
@@ -494,7 +580,7 @@ struct WeChatServiceView: View {
                 ForEach(Array(items.enumerated()), id: \.offset) { _, item in
                     Button { openFeature(item.0) } label: {
                         VStack(spacing: 13) {
-                            Image(systemName: item.1).font(.system(size: 31)).foregroundStyle(item.2).frame(height: 39)
+                            ServiceGlyph(name: item.1, color: item.2).frame(width: 39, height: 39)
                             Text(item.0).font(.system(size: 15)).foregroundStyle(.primary)
                                 .lineLimit(1).minimumScaleFactor(0.8)
                         }
