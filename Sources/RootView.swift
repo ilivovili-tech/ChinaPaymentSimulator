@@ -553,6 +553,8 @@ struct WeChatServiceView: View {
         }
         .background(pageBackground.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
+        .toolbar(.hidden, for: .tabBar)
+        .preferredColorScheme(.light)
         .alert("模拟服务", isPresented: $showFeature) {
             Button("知道了", role: .cancel) {}
         } message: {
