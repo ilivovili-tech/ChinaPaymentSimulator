@@ -415,9 +415,9 @@ struct WeChatServiceView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var selectedFeature = ""
     @State private var showFeature = false
-    private let pageBackground = Color(red: 0.93, green: 0.93, blue: 0.93)
-    private let wxGreen = Color(red: 0.32, green: 0.68, blue: 0.44)
-    private let wxBlue = Color(red: 0.24, green: 0.59, blue: 0.91)
+    private let pageBackground = Color(red: 0.933, green: 0.933, blue: 0.933)
+    private let wxGreen = Color(red: 0.337, green: 0.678, blue: 0.451)
+    private let wxBlue = Color(red: 0.29, green: 0.64, blue: 0.94)
 
     var body: some View {
         VStack(spacing: 0) {
@@ -427,7 +427,7 @@ struct WeChatServiceView: View {
                         .frame(width: 42, height: 44, alignment: .leading)
                 }
                 Spacer()
-                Text("服务").font(.system(size: 20, weight: .semibold))
+                Text("服务").font(.system(size: 18, weight: .semibold))
                 Spacer()
                 Button { openFeature("更多") } label: {
                     Image(systemName: "ellipsis").font(.system(size: 22, weight: .medium)).foregroundStyle(.primary)
@@ -449,16 +449,16 @@ struct WeChatServiceView: View {
                     ], top: 30, rowSpacing: 8)
                     servicePanel("生活服务", height: 255, items: [
                         ("手机充值", "iphone", wxBlue),
-                        ("生活缴费", "checkmark.circle", wxGreen),
+                        ("生活缴费", "checkmark.seal", wxGreen),
                         ("Q币充值", "headphones", wxBlue),
                         ("城市服务", "building.2", wxGreen),
                         ("腾讯公益", "flower", Color(red: 0.91, green: 0.36, blue: 0.36))
                     ], top: 34, rowSpacing: 28)
                     servicePanel("交通出行", height: 162, items: [
-                        ("出行服务", "location.north.circle", wxBlue),
-                        ("火车票机票", "tram", wxGreen),
+                        ("出行服务", "paperplane.circle", wxBlue),
+                        ("火车票机票", "tram.fill", wxGreen),
                         ("滴滴出行", "shield.lefthalf.filled", Color(red: 0.95, green: 0.62, blue: 0.25)),
-                        ("酒店民宿", "bed.double", wxGreen)
+                        ("酒店民宿", "bed.double.fill", wxGreen)
                     ], top: 30, rowSpacing: 8)
                 }
                 .padding(.horizontal, 8).padding(.top, 4).padding(.bottom, 14)
@@ -488,7 +488,7 @@ struct WeChatServiceView: View {
 
     private func servicePanel(_ title: String, height: CGFloat, items: [(String, String, Color)], top: CGFloat, rowSpacing: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(title).font(.system(size: 15)).foregroundStyle(Color(white: 0.48))
+            Text(title).font(.system(size: 14)).foregroundStyle(Color(white: 0.48))
                 .padding(.leading, 16).padding(.top, 17)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 4), alignment: .center, spacing: rowSpacing) {
                 ForEach(Array(items.enumerated()), id: \.offset) { _, item in
