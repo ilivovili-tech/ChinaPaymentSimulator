@@ -59,7 +59,7 @@ struct HomeView: View {
                     Text("支付平台").font(.system(size: 19, weight: .bold))
                     LazyVGrid(columns: columns, spacing: 12) {
                         ForEach(PaymentService.allCases) { service in
-                            NavigationLink { ServiceDashboardView(service: service) } label: {
+                            NavigationLink { if service == .wechat { WeChatServiceView() } else { ServiceDashboardView(service: service) } } label: {
                                 ServiceTile(service: service, balance: store.balance(for: service))
                             }.buttonStyle(.plain)
                         }
@@ -127,7 +127,7 @@ struct WalletView: View {
                 Section {
                     DemoNotice().listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
                     ForEach(PaymentService.allCases) { service in
-                        NavigationLink { ServiceDashboardView(service: service) } label: {
+                        NavigationLink { if service == .wechat { WeChatServiceView() } else { ServiceDashboardView(service: service) } } label: {
                             HStack(spacing: 12) {
                                 Image(systemName: service.symbol).foregroundStyle(service.tint).font(.title2).frame(width: 34)
                                 VStack(alignment: .leading, spacing: 4) {
@@ -407,6 +407,111 @@ struct ProfileView: View {
                 Button("取消", role: .cancel) {}
             }
         }
+    }
+}
+
+
+struct WeChatServiceView: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var selectedFeature = ""
+    @State private var showFeature = false
+    private let pageBackground = Color(red: 0.93, green: 0.93, blue: 0.93)
+    private let wxGreen = Color(red: 0.32, green: 0.68, blue: 0.44)
+    private let wxBlue = Color(red: 0.24, green: 0.59, blue: 0.91)
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Button { dismiss() } label: {
+                    Image(systemName: "chevron.left").font(.system(size: 22)).foregroundStyle(.primary)
+                        .frame(width: 42, height: 44, alignment: .leading)
+                }
+                Spacer()
+                Text("服务").font(.system(size: 20, weight: .semibold))
+                Spacer()
+                Button { openFeature("更多") } label: {
+                    Image(systemName: "ellipsis").font(.system(size: 22, weight: .medium)).foregroundStyle(.primary)
+                        .frame(width: 42, height: 44, alignment: .trailing)
+                }
+            }
+            .padding(.horizontal, 8).frame(height: 52)
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: 9) {
+                    HStack(spacing: 0) {
+                        topAction("收付款", icon: "viewfinder")
+                        topAction("钱包", icon: "wallet.pass", subtitle: "*****")
+                    }
+                    .frame(height: 149)
+                    .background(wxGreen, in: RoundedRectangle(cornerRadius: 10))
+                    servicePanel("金融理财", height: 162, items: [
+                        ("信用卡还款", "creditcard", wxGreen),
+                        ("理财通", "flame.fill", wxBlue)
+                    ], top: 30, rowSpacing: 8)
+                    servicePanel("生活服务", height: 255, items: [
+                        ("手机充值", "iphone", wxBlue),
+                        ("生活缴费", "checkmark.circle", wxGreen),
+                        ("Q币充值", "headphones", wxBlue),
+                        ("城市服务", "building.2", wxGreen),
+                        ("腾讯公益", "flower", Color(red: 0.91, green: 0.36, blue: 0.36))
+                    ], top: 34, rowSpacing: 28)
+                    servicePanel("交通出行", height: 162, items: [
+                        ("出行服务", "location.north.circle", wxBlue),
+                        ("火车票机票", "tram", wxGreen),
+                        ("滴滴出行", "shield.lefthalf.filled", Color(red: 0.95, green: 0.62, blue: 0.25)),
+                        ("酒店民宿", "bed.double", wxGreen)
+                    ], top: 30, rowSpacing: 8)
+                }
+                .padding(.horizontal, 8).padding(.top, 4).padding(.bottom, 14)
+            }
+            .background(pageBackground)
+        }
+        .background(pageBackground.ignoresSafeArea())
+        .toolbar(.hidden, for: .navigationBar)
+        .alert("模拟服务", isPresented: $showFeature) {
+            Button("知道了", role: .cancel) {}
+        } message: {
+            Text("\(selectedFeature)\n此入口仅用于界面演示，不连接真实微信或金融、生活服务系统。")
+        }
+    }
+
+    private func topAction(_ title: String, icon: String, subtitle: String? = nil) -> some View {
+        Button { openFeature(title) } label: {
+            VStack(spacing: 13) {
+                Image(systemName: icon).font(.system(size: 34, weight: .regular)).frame(height: 42)
+                Text(title).font(.system(size: 16, weight: .medium))
+                if let subtitle { Text(subtitle).font(.system(size: 12)).foregroundStyle(.white.opacity(0.55)) }
+            }
+            .foregroundStyle(.white).frame(maxWidth: .infinity, maxHeight: .infinity)
+            .contentShape(Rectangle())
+        }.buttonStyle(.plain)
+    }
+
+    private func servicePanel(_ title: String, height: CGFloat, items: [(String, String, Color)], top: CGFloat, rowSpacing: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(title).font(.system(size: 15)).foregroundStyle(Color(white: 0.48))
+                .padding(.leading, 16).padding(.top, 17)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 4), alignment: .center, spacing: rowSpacing) {
+                ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+                    Button { openFeature(item.0) } label: {
+                        VStack(spacing: 13) {
+                            Image(systemName: item.1).font(.system(size: 31)).foregroundStyle(item.2).frame(height: 39)
+                            Text(item.0).font(.system(size: 15)).foregroundStyle(.primary)
+                                .lineLimit(1).minimumScaleFactor(0.8)
+                        }
+                        .frame(maxWidth: .infinity).contentShape(Rectangle())
+                    }.buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 8).padding(.top, top)
+            Spacer(minLength: 0)
+        }
+        .frame(height: height).frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.white, in: RoundedRectangle(cornerRadius: 10))
+    }
+
+    private func openFeature(_ name: String) {
+        selectedFeature = name
+        showFeature = true
     }
 }
 
