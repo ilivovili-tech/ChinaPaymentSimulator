@@ -315,6 +315,38 @@ struct ServiceDashboardView: View {
                     actionButton("模拟收款", icon: "arrow.down.left", color: .green) { showReceive = true }
                 }
                 VStack(alignment: .leading, spacing: 12) {
+                    HStack {
+                        Text("最近交易").font(.headline)
+                        Spacer()
+                        Text("仅本地模拟").font(.caption2).foregroundStyle(.orange)
+                    }
+                    if recentTransactions.isEmpty {
+                        HStack(spacing: 10) {
+                            Image(systemName: "clock").foregroundStyle(.secondary)
+                            Text("还没有该平台的模拟交易").font(.subheadline).foregroundStyle(.secondary)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading).padding(14)
+                        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12))
+                    } else {
+                        ForEach(recentTransactions) { item in
+                            HStack(spacing: 10) {
+                                Image(systemName: item.isIncome ? "arrow.down.left.circle.fill" : "arrow.up.right.circle.fill")
+                                    .foregroundStyle(item.isIncome ? .green : .blue)
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(item.title).font(.system(size: 13, weight: .medium))
+                                    Text(item.date.formatted(date: .numeric, time: .shortened))
+                                        .font(.caption2).foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Text("\(item.isIncome ? "+" : "−")¥\(item.amount, specifier: "%.2f")")
+                                    .font(.system(size: 13, weight: .semibold, design: .rounded))
+                            }
+                            .padding(12)
+                            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 11))
+                        }
+                    }
+                }
+                VStack(alignment: .leading, spacing: 12) {
                     Text("常用服务").font(.headline)
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                         serviceFeature("账户总览", "person.text.rectangle")
@@ -336,6 +368,10 @@ struct ServiceDashboardView: View {
         .sheet(isPresented: $showTransfer) { DemoMoneySheet(service: service, isReceive: false) }
         .sheet(isPresented: $showReceive) { DemoMoneySheet(service: service, isReceive: true) }
     }
+    private var recentTransactions: [DemoTransaction] {
+        Array(store.transactions.filter { $0.service == service.rawValue }.prefix(3))
+    }
+
     private func actionButton(_ title: String, icon: String, color: Color, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label(title, systemImage: icon).font(.system(size: 14, weight: .semibold))
