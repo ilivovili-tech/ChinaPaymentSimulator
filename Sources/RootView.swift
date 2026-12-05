@@ -522,25 +522,25 @@ struct WeChatServiceView: View {
             }
             .padding(.horizontal, 8).frame(height: 52)
             ScrollView(showsIndicators: false) {
-                VStack(spacing: 9) {
+                VStack(spacing: 8) {
                     HStack(spacing: 0) {
                         topAction("收付款", icon: "viewfinder")
                         topAction("钱包", icon: "wallet.pass", subtitle: "*****")
                     }
                     .frame(height: 149)
                     .background(wxGreen, in: RoundedRectangle(cornerRadius: 10))
-                    servicePanel("金融理财", height: 162, items: [
+                    servicePanel("金融理财", height: 163, items: [
                         ("信用卡还款", "creditcard", wxGreen),
                         ("理财通", "flame.fill", wxBlue)
                     ], top: 30, rowSpacing: 8)
-                    servicePanel("生活服务", height: 255, items: [
+                    servicePanel("生活服务", height: 235, items: [
                         ("手机充值", "iphone", wxBlue),
                         ("生活缴费", "checkmark.seal", wxGreen),
                         ("Q币充值", "headphones", wxBlue),
                         ("城市服务", "building.2", wxGreen),
                         ("腾讯公益", "flower", Color(red: 0.91, green: 0.36, blue: 0.36))
-                    ], top: 34, rowSpacing: 28)
-                    servicePanel("交通出行", height: 162, items: [
+                    ], top: 28, rowSpacing: 28)
+                    servicePanel("交通出行", height: 158, items: [
                         ("出行服务", "paperplane.circle", wxBlue),
                         ("火车票机票", "tram.fill", wxGreen),
                         ("滴滴出行", "shield.lefthalf.filled", Color(red: 0.95, green: 0.62, blue: 0.25)),
