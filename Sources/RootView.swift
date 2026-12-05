@@ -1,0 +1,385 @@
+import SwiftUI
+
+enum MainTab: String, CaseIterable {
+    case home = "首页"
+    case wallet = "钱包"
+    case activity = "交易"
+    case cards = "银行卡"
+    case profile = "我的"
+
+    var symbol: String {
+        switch self {
+        case .home: return "square.grid.2x2.fill"
+        case .wallet: return "wallet.pass.fill"
+        case .activity: return "list.bullet.rectangle"
+        case .cards: return "creditcard.fill"
+        case .profile: return "person.crop.circle"
+        }
+    }
+}
+
+struct RootView: View {
+    @State private var selection: MainTab = .home
+
+    var body: some View {
+        TabView(selection: $selection) {
+            HomeView().tabItem { Label("首页", systemImage: "square.grid.2x2.fill") }.tag(MainTab.home)
+            WalletView().tabItem { Label("钱包", systemImage: "wallet.pass.fill") }.tag(MainTab.wallet)
+            ActivityView().tabItem { Label("交易", systemImage: "list.bullet.rectangle") }.tag(MainTab.activity)
+            CardsView().tabItem { Label("银行卡", systemImage: "creditcard.fill") }.tag(MainTab.cards)
+            ProfileView().tabItem { Label("我的", systemImage: "person.crop.circle") }.tag(MainTab.profile)
+        }
+    }
+}
+
+struct DemoNotice: View {
+    var body: some View {
+        HStack(spacing: 7) {
+            Image(systemName: "info.circle.fill")
+            Text("模拟器 · 仅供界面与流程演示，不具备真实支付功能")
+                .font(.system(size: 11, weight: .medium))
+        }
+        .foregroundStyle(Color.orange)
+        .padding(.horizontal, 12).padding(.vertical, 9)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.orange.opacity(0.10), in: RoundedRectangle(cornerRadius: 10))
+    }
+}
+
+struct HomeView: View {
+    @EnvironmentObject private var store: SimulatorStore
+    private let columns = [GridItem(.flexible()), GridItem(.flexible())]
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    DemoNotice()
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text("你好，欢迎使用").font(.system(size: 14)).foregroundStyle(.secondary)
+                        Text("中国支付模拟器").font(.system(size: 27, weight: .bold))
+                    }
+                    HStack {
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text("五大平台模拟总资产").font(.system(size: 13)).foregroundStyle(.white.opacity(0.8))
+                            Text(totalBalance, format: .currency(code: "CNY"))
+                                .font(.system(size: 27, weight: .bold, design: .rounded))
+                                .foregroundStyle(.white)
+                            Text("全部为本地虚拟数据").font(.system(size: 11)).foregroundStyle(.white.opacity(0.75))
+                        }
+                        Spacer()
+                        Image(systemName: "chart.pie.fill").font(.system(size: 38)).foregroundStyle(.white.opacity(0.8))
+                    }
+                    .padding(20).background(LinearGradient(colors: [Color.blue, Color.cyan], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 18))
+                    Text("支付平台").font(.system(size: 19, weight: .bold))
+                    LazyVGrid(columns: columns, spacing: 12) {
+                        ForEach(PaymentService.allCases) { service in
+                            NavigationLink { ServiceDashboardView(service: service) } label: {
+                                ServiceTile(service: service, balance: store.balance(for: service))
+                            }.buttonStyle(.plain)
+                        }
+                    }
+                    Text("快捷功能").font(.system(size: 19, weight: .bold))
+                    HStack(spacing: 12) {
+                        QuickAction(title: "模拟转账", icon: "arrow.up.right", color: .blue) {
+                            NotificationCenter.default.post(name: .openTransferDemo, object: PaymentService.wechat)
+                        }
+                        QuickAction(title: "模拟收款", icon: "arrow.down.left", color: .green) {
+                            NotificationCenter.default.post(name: .openReceiveDemo, object: PaymentService.alipay)
+                        }
+                    }
+                }.padding(16)
+            }
+            .background(Color(.systemGroupedBackground))
+            .navigationTitle("首页")
+            .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+
+    private var totalBalance: Double {
+        PaymentService.allCases.reduce(0) { $0 + store.balance(for: $1) }
+    }
+}
+
+struct ServiceTile: View {
+    let service: PaymentService
+    let balance: Double
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Image(systemName: service.symbol).font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(service.tint).frame(width: 42, height: 42)
+                    .background(service.tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+                Spacer()
+                Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold)).foregroundStyle(.tertiary)
+            }
+            Text(service.rawValue).font(.system(size: 16, weight: .bold)).foregroundStyle(.primary)
+            Text(balance, format: .currency(code: "CNY")).font(.system(size: 15, weight: .semibold, design: .rounded)).foregroundStyle(.primary)
+            Text(service.subtitle).font(.system(size: 10)).foregroundStyle(.secondary).lineLimit(1)
+            Text("演示账户").font(.system(size: 10, weight: .medium)).foregroundStyle(service.tint)
+        }
+        .padding(14).frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(service.tint.opacity(0.16), lineWidth: 1))
+    }
+}
+
+struct QuickAction: View {
+    let title: String
+    let icon: String
+    let color: Color
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Label(title, systemImage: icon).font(.system(size: 14, weight: .semibold))
+                .frame(maxWidth: .infinity).padding(15)
+                .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 13))
+        }.tint(color)
+    }
+}
+
+extension Notification.Name {
+    static let openTransferDemo = Notification.Name("openTransferDemo")
+    static let openReceiveDemo = Notification.Name("openReceiveDemo")
+}
+
+struct WalletView: View {
+    @EnvironmentObject private var store: SimulatorStore
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    DemoNotice().listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
+                    ForEach(PaymentService.allCases) { service in
+                        NavigationLink { ServiceDashboardView(service: service) } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: service.symbol).foregroundStyle(service.tint).font(.title2).frame(width: 34)
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(service.rawValue).font(.system(size: 15, weight: .semibold))
+                                    Text("虚拟可用余额").font(.caption).foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Text(store.balance(for: service), format: .currency(code: "CNY"))
+                                    .font(.system(size: 14, weight: .semibold, design: .rounded))
+                            }.padding(.vertical, 5)
+                        }
+                    }
+                } header: { Text("我的模拟账户") }
+            }.navigationTitle("钱包")
+        }
+    }
+}
+
+struct ActivityView: View {
+    @EnvironmentObject private var store: SimulatorStore
+    var body: some View {
+        NavigationStack {
+            List {
+                DemoNotice().listRowBackground(Color.clear)
+                if store.transactions.isEmpty {
+                    ContentUnavailableView("暂无模拟交易", systemImage: "tray", description: Text("进入任一平台，尝试模拟转账或收款"))
+                } else {
+                    ForEach(store.transactions) { item in
+                        HStack(spacing: 12) {
+                            Image(systemName: item.isIncome ? "arrow.down.left.circle.fill" : "arrow.up.right.circle.fill")
+                                .font(.title2).foregroundStyle(item.isIncome ? .green : .blue)
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(item.title).font(.system(size: 14, weight: .medium))
+                                Text("\(item.service) · \(item.date.formatted(date: .numeric, time: .shortened))")
+                                    .font(.caption2).foregroundStyle(.secondary)
+                                Text("模拟记录").font(.system(size: 10, weight: .medium)).foregroundStyle(.orange)
+                            }
+                            Spacer()
+                            Text("\(item.isIncome ? "+" : "−")¥\(item.amount, specifier: "%.2f")")
+                                .font(.system(size: 14, weight: .semibold, design: .rounded))
+                        }.padding(.vertical, 4)
+                    }
+                }
+            }.navigationTitle("交易记录")
+        }
+    }
+}
+
+struct CardsView: View {
+    var body: some View {
+        NavigationStack {
+            List {
+                DemoNotice().listRowBackground(Color.clear)
+                Section("虚拟银行卡") {
+                    ForEach(["工商银行 · 6217 **** **** 1024", "建设银行 · 4367 **** **** 2088", "云闪付演示卡 · 6222 **** **** 3306"], id: \.self) { card in
+                        HStack {
+                            Image(systemName: "creditcard.fill").foregroundStyle(.blue)
+                            VStack(alignment: .leading) {
+                                Text(card).font(.system(size: 14, weight: .medium))
+                                Text("虚构卡号 · 不可用于交易").font(.caption2).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Text("演示").font(.caption).foregroundStyle(.orange)
+                        }.padding(.vertical, 5)
+                    }
+                }
+            }.navigationTitle("银行卡")
+        }
+    }
+}
+
+struct ProfileView: View {
+    @EnvironmentObject private var store: SimulatorStore
+    @State private var showReset = false
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    DemoNotice().listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
+                    HStack(spacing: 14) {
+                        Image(systemName: "person.crop.circle.fill").font(.system(size: 48)).foregroundStyle(.blue)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("演示用户").font(.system(size: 18, weight: .bold))
+                            Text("本地模拟账户 · 无真实身份信息").font(.caption).foregroundStyle(.secondary)
+                        }
+                    }.padding(.vertical, 8)
+                }
+                Section("模拟器设置") {
+                    LabeledContent("版本", value: "1.0.0 · 初始开发版")
+                    LabeledContent("数据存储", value: "仅本机")
+                    LabeledContent("网络连接", value: "不连接支付网络")
+                    Button(role: .destructive) { showReset = true } label: {
+                        Label("重置全部模拟数据", systemImage: "arrow.counterclockwise")
+                    }
+                }
+                Section {
+                    Text("本应用仅用于 UI、交互与软件开发测试。所有余额、账户和交易均为虚构数据，不代表任何金融机构账户状态。")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            .navigationTitle("我的")
+            .confirmationDialog("确定重置全部模拟数据？", isPresented: $showReset, titleVisibility: .visible) {
+                Button("重置数据", role: .destructive) { store.reset() }
+                Button("取消", role: .cancel) {}
+            }
+        }
+    }
+}
+
+struct ServiceDashboardView: View {
+    @EnvironmentObject private var store: SimulatorStore
+    let service: PaymentService
+    @State private var showTransfer = false
+    @State private var showReceive = false
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 16) {
+                DemoNotice()
+                VStack(spacing: 8) {
+                    Image(systemName: service.symbol).font(.system(size: 32)).foregroundStyle(service.tint)
+                    Text(service.rawValue).font(.system(size: 22, weight: .bold))
+                    Text("演示账户可用余额").font(.caption).foregroundStyle(.secondary)
+                    Text(store.balance(for: service), format: .currency(code: "CNY"))
+                        .font(.system(size: 32, weight: .bold, design: .rounded))
+                    Text("虚拟数据 · 非真实账户").font(.caption2).foregroundStyle(.orange)
+                }.frame(maxWidth: .infinity).padding(24)
+                    .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18))
+                HStack(spacing: 12) {
+                    actionButton("模拟转账", icon: "arrow.up.right", color: service.tint) { showTransfer = true }
+                    actionButton("模拟收款", icon: "arrow.down.left", color: .green) { showReceive = true }
+                }
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("常用服务").font(.headline)
+                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
+                        serviceFeature("账户总览", "person.text.rectangle")
+                        serviceFeature("交易明细", "doc.text")
+                        serviceFeature("银行卡管理", "creditcard")
+                        serviceFeature("安全中心", "lock.shield")
+                    }
+                }.frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("平台模拟说明").font(.headline)
+                    Text(service.subtitle + "等页面正在分阶段完善。当前版本已支持独立虚拟余额、转账、收款和本地交易记录。")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                }.frame(maxWidth: .infinity, alignment: .leading).padding(16)
+                    .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
+            }.padding(16)
+        }
+        .background(Color(.systemGroupedBackground))
+        .navigationTitle(service.rawValue)
+        .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $showTransfer) { DemoMoneySheet(service: service, isReceive: false) }
+        .sheet(isPresented: $showReceive) { DemoMoneySheet(service: service, isReceive: true) }
+    }
+
+    private func actionButton(_ title: String, icon: String, color: Color, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: icon).font(.system(size: 14, weight: .semibold))
+                .frame(maxWidth: .infinity).padding(16)
+                .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: 13))
+        }.tint(color)
+    }
+
+    private func serviceFeature(_ title: String, _ icon: String) -> some View {
+        HStack {
+            Image(systemName: icon).foregroundStyle(service.tint)
+            Text(title).font(.system(size: 13, weight: .medium))
+            Spacer()
+            Image(systemName: "chevron.right").font(.caption2).foregroundStyle(.tertiary)
+        }.padding(13).background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 11))
+    }
+}
+
+struct DemoMoneySheet: View {
+    @EnvironmentObject private var store: SimulatorStore
+    @Environment(\.dismiss) private var dismiss
+    let service: PaymentService
+    let isReceive: Bool
+    @State private var person = ""
+    @State private var amount = ""
+    @State private var message: String?
+    @State private var showSuccess = false
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                DemoNotice().listRowBackground(Color.clear)
+                Section(isReceive ? "模拟付款方" : "模拟收款方") {
+                    TextField(isReceive ? "例如：演示好友" : "例如：测试商户", text: $person)
+                }
+                Section("金额") {
+                    HStack {
+                        Text("¥").font(.title2)
+                        TextField("0.00", text: $amount).keyboardType(.decimalPad).font(.system(size: 25, weight: .semibold))
+                    }
+                    Text("当前虚拟余额：\(store.balance(for: service), format: .currency(code: "CNY"))")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                if let message { Text(message).foregroundStyle(.red) }
+                Section {
+                    Button(isReceive ? "确认模拟收款" : "确认模拟转账") { submit() }
+                        .frame(maxWidth: .infinity).font(.headline)
+                }
+                Text("此操作只修改本机模拟数据，不会向任何人或机构转账。")
+                    .font(.caption).foregroundStyle(.secondary).listRowBackground(Color.clear)
+            }
+            .navigationTitle(isReceive ? "模拟收款" : "模拟转账")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("关闭") { dismiss() } } }
+            .alert("模拟操作成功", isPresented: $showSuccess) {
+                Button("完成") { dismiss() }
+            } message: {
+                Text("已更新本地演示余额和交易记录。没有发生真实资金转移。")
+            }
+        }
+    }
+
+    private func submit() {
+        let value = Double(amount) ?? 0
+        guard !person.trimmingCharacters(in: .whitespaces).isEmpty else {
+            message = "请填写演示对象名称"; return
+        }
+        let error = isReceive
+            ? store.receive(to: service, from: person, amount: value)
+            : store.transfer(from: service, to: person, amount: value)
+        if let error { message = error } else { message = nil; showSuccess = true }
+    }
+}
