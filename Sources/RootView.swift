@@ -237,25 +237,137 @@ enum ActivityFilter: String, CaseIterable, Identifiable {
     }
 }
 
+struct DemoBankCard: Identifiable {
+    let id = UUID()
+    let bankName: String
+    let maskedNumber: String
+    let cardType: String
+    let note: String
+}
+
 struct CardsView: View {
+    @State private var selectedCard: DemoBankCard?
+    @State private var showAddNotice = false
+
+    private let cards = [
+        DemoBankCard(bankName: "工商银行", maskedNumber: "6217 **** **** 1024", cardType: "借记卡 · 演示卡", note: "用于展示银行账户卡片布局，不关联工商银行账户。"),
+        DemoBankCard(bankName: "建设银行", maskedNumber: "4367 **** **** 2088", cardType: "借记卡 · 演示卡", note: "用于展示银行卡详情和状态，不具备支付或转账能力。"),
+        DemoBankCard(bankName: "云闪付演示卡", maskedNumber: "6222 **** **** 3306", cardType: "虚构卡片 · 演示卡", note: "仅用于应用界面测试，不代表任何真实银行卡。")
+    ]
+
     var body: some View {
         NavigationStack {
             List {
                 DemoNotice().listRowBackground(Color.clear)
-                Section("虚拟银行卡") {
-                    ForEach(["工商银行 · 6217 **** **** 1024", "建设银行 · 4367 **** **** 2088", "云闪付演示卡 · 6222 **** **** 3306"], id: \.self) { card in
-                        HStack {
-                            Image(systemName: "creditcard.fill").foregroundStyle(.blue)
-                            VStack(alignment: .leading) {
-                                Text(card).font(.system(size: 14, weight: .medium))
-                                Text("虚构卡号 · 不可用于交易").font(.caption2).foregroundStyle(.secondary)
+                Section {
+                    ForEach(cards) { card in
+                        Button {
+                            selectedCard = card
+                        } label: {
+                            HStack(spacing: 12) {
+                                ZStack {
+                                    RoundedRectangle(cornerRadius: 10).fill(Color.blue.gradient)
+                                    Image(systemName: "creditcard.fill").font(.title3).foregroundStyle(.white)
+                                }
+                                .frame(width: 42, height: 34)
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(card.bankName).font(.system(size: 14, weight: .semibold)).foregroundStyle(.primary)
+                                    Text(card.maskedNumber).font(.system(size: 12, design: .monospaced)).foregroundStyle(.secondary)
+                                    Text("虚构卡号 · 不可用于交易").font(.caption2).foregroundStyle(.orange)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
                             }
-                            Spacer()
-                            Text("演示").font(.caption).foregroundStyle(.orange)
-                        }.padding(.vertical, 5)
+                            .padding(.vertical, 5)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                } header: {
+                    HStack {
+                        Text("虚拟银行卡")
+                        Spacer()
+                        Text("\(cards.count) 张演示卡").font(.caption2)
+                    }
+                } footer: {
+                    Text("点击卡片查看演示详情。所有卡号均为虚构占位信息，不可绑定、付款、提现或进行真实金融交易。")
+                }
+
+                Section {
+                    Button {
+                        showAddNotice = true
+                    } label: {
+                        Label("添加演示卡片", systemImage: "plus.circle")
+                    }
+                    .alert("演示功能", isPresented: $showAddNotice) {
+                        Button("知道了", role: .cancel) {}
+                    } message: {
+                        Text("当前版本提供固定的虚构卡片样例。添加真实银行卡、读取卡片信息及支付功能均未开放。")
                     }
                 }
-            }.navigationTitle("银行卡")
+            }
+            .navigationTitle("银行卡")
+            .sheet(item: $selectedCard) { card in
+                DemoBankCardDetailSheet(card: card)
+            }
+        }
+    }
+}
+
+struct DemoBankCardDetailSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let card: DemoBankCard
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    VStack(spacing: 12) {
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 18)
+                                .fill(LinearGradient(colors: [.blue, .indigo], startPoint: .topLeading, endPoint: .bottomTrailing))
+                            VStack(alignment: .leading, spacing: 18) {
+                                HStack {
+                                    Image(systemName: "creditcard.fill")
+                                    Text(card.bankName).font(.headline)
+                                    Spacer()
+                                    Text("模拟").font(.caption.weight(.bold))
+                                }
+                                Text(card.maskedNumber)
+                                    .font(.system(size: 19, weight: .semibold, design: .monospaced))
+                                Text(card.cardType).font(.caption)
+                            }
+                            .foregroundStyle(.white)
+                            .padding(18)
+                        }
+                        .frame(height: 145)
+                        Text("虚构银行卡 · 不可用于真实交易")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.orange)
+                    }
+                    .padding(.vertical, 10)
+                    .listRowBackground(Color.clear)
+                }
+                Section("卡片信息") {
+                    LabeledContent("发卡行样式", value: card.bankName)
+                    LabeledContent("卡号", value: card.maskedNumber)
+                    LabeledContent("卡片类型", value: card.cardType)
+                    LabeledContent("状态", value: "仅供界面演示")
+                    LabeledContent("支付能力", value: "未启用")
+                }
+                Section("说明") {
+                    Text(card.note)
+                    Text("本页面不会读取 NFC、芯片、银行卡账户或银行服务器，也不会生成付款码。")
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .navigationTitle("演示卡片详情")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button("完成") { dismiss() }
+                }
+            }
         }
     }
 }
